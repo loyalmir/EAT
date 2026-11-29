@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>장보기 재료장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 부엌 냉장고에 붙여둔 장보기 메모, 빠르고 친근하게
+   IDEA: 시장 장보기 영수증 + 레시피 카드
+   PICTURE: 체크하며 줄어드는 재료 목록 자체, 위에 큰 진행 숫자
+   COLOUR/TYPE: 따뜻한 종이색, 간장 갈색 잉크, 고추 빨강 포인트 / Black Han Sans + Noto Sans KR
+   LAYOUT: 한 칼럼 720px, 상단 진행바, 탭, 카테고리별 목록 */
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#17110d);--card:light-dark(#ffffff,#231a14);--ink:light-dark(#2a1a12,#f6ebe0);--mute:light-dark(#8a7462,#b09a88);--line:light-dark(#ecdfcc,#3a2c23);--chili:light-dark(#d4241b,#ff5d47);--lemon:light-dark(#f5c518,#e8b90c);--soft:light-dark(#fff1dc,#2e2219)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,14px) 120px}
+header{background:var(--chili);color:#fff;padding:22px max(4vw,14px) 18px}
+header .in{max-width:720px;margin:0 auto}
+h1{font:400 clamp(30px,7vw,44px)/1.05 "Black Han Sans",sans-serif;margin:0;letter-spacing:.5px}
+.prog{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:14px}
+.big{font:400 clamp(40px,11vw,60px)/1 "Black Han Sans",sans-serif}
+.big small{font-size:.45em;opacity:.85}
+.prog p{margin:0;font-size:14px;opacity:.92;text-align:right}
+.bar{height:10px;background:rgba(255,255,255,.28);border-radius:6px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--lemon);border-radius:6px;transition:width .3s}
+.tabs{display:flex;gap:6px;margin:16px 0 10px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.tabs button,.chip,.btn{font:inherit;font-size:15px;min-height:44px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chip[aria-pressed=true]{background:var(--soft);border-color:var(--chili);color:var(--chili);font-weight:700}
+.btn.pri{background:var(--chili);border-color:var(--chili);color:#fff;font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+h2{font:400 20px/1.2 "Black Han Sans",sans-serif;margin:22px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
+h2 span{font:500 13px "Noto Sans KR";color:var(--mute)}
+ul{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px dashed var(--line)}
+.ck{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);cursor:pointer;display:grid;place-items:center;padding:0}
+.ck svg{width:22px;height:22px;opacity:0;transition:opacity .15s}
+.row.done .ck{background:var(--chili);border-color:var(--chili)}
+.row.done .ck svg{opacity:1}
+.main{flex:1;cursor:pointer}
+.nm{font-weight:700;font-size:17px}
+.row.done .nm{text-decoration:line-through;text-decoration-color:var(--chili);text-decoration-thickness:2px;color:var(--mute)}
+.qt{white-space:nowrap;color:var(--mute);font-size:15px;margin-left:6px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.tag{font-size:12.5px;background:var(--soft);color:var(--ink);border-radius:10px;padding:1px 8px}
+.memo{font-size:13.5px;color:var(--mute);margin-top:2px}
+.det{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13.5px;color:var(--mute);margin-top:2px}
+.det b{color:var(--ink);font-weight:500;white-space:nowrap}
+.ed{flex:none;width:44px;height:44px;border:0;background:none;color:var(--mute);cursor:pointer;border-radius:50%}
+.sum{margin-top:18px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:4px}
+.sum div{display:flex;justify-content:space-between;gap:8px}
+.sum b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);padding:20px 4px}
+.rc{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:12px}
+.rc h3{font:400 21px/1.2 "Black Han Sans",sans-serif;margin:0 0 8px}
+.rc li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.rc li:last-child{border:0}
+.rc li.ok span:first-child{color:var(--mute);text-decoration:line-through}
+.rc .acts{display:flex;gap:6px;margin-top:10px}
+.ov{position:fixed;inset:0;background:rgba(20,10,5,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.on{display:flex}
+.sh{background:var(--bg);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:20px 18px 26px;max-height:92vh;overflow:auto}
+.sh h3{font:400 22px "Black Han Sans",sans-serif;margin:0 0 12px}
+label{display:block;font-size:14px;font-weight:500;margin:10px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:8px 12px}
+textarea{min-height:150px;line-height:1.6}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.sh .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.sh .acts .sp{flex:1}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:24px;padding:8px 8px 8px 18px;display:none;align-items:center;gap:10px;z-index:30;font-size:15px;max-width:92vw}
+.toast.on{display:flex}
+.toast button{font:inherit;font-weight:700;background:none;border:0;color:var(--lemon);min-height:40px;padding:0 12px;cursor:pointer}
+details{margin-top:28px;color:var(--mute);font-size:14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.note{font-size:13px;color:var(--mute);margin-top:6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>장보기 재료장</h1>
+  <div class="prog"><div class="big" id="cnt">0<small> / 0</small></div><p id="left"></p></div>
+  <div class="bar"><i id="barf" style="width:0"></i></div>
+</div></header>
+
+<div class="wrap">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-shop" aria-selected="true">장보기</button>
+    <button role="tab" id="t-rec" aria-selected="false">레시피</button>
+  </div>
+
+  <section id="v-shop">
+    <div class="tools">
+      <button class="chip" id="f-detail" aria-pressed="false">가격·구매처 보기</button>
+      <button class="chip" id="f-left" aria-pressed="false">남은 것만</button>
+      <button class="chip" id="copy">목록 복사</button>
+      <button class="btn pri" id="add-item">+ 재료</button>
+    </div>
+    <div id="list"></div>
+    <div id="sum"></div>
+  </section>
+
+  <section id="v-rec" hidden>
+    <div class="tools"><button class="btn pri" id="add-rec">+ 레시피</button></div>
+    <div id="recs"></div>
+  </section>
+
+  <details>
+    <summary>백업 / 불러오기</summary>
+    <p class="note">데이터는 이 폰 브라우저에만 저장돼. 다른 기기로 옮기려면 백업 복사해서 붙여넣기.</p>
+    <textarea id="bk" aria-label="백업 데이터"></textarea>
+    <div class="tools" style="margin-top:8px">
+      <button class="chip" id="bk-copy">백업 복사</button>
+      <button class="chip" id="bk-load">붙여넣은 걸로 불러오기</button>
+      <button class="chip" id="bk-reset">처음 데이터로</button>
+    </div>
+  </details>
+</div>
+
+<div class="ov" id="ov"><div class="sh" id="sh" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">되돌리기</button></div>
+
+<script>
+{
+const KEY='gh-ingredients-v1';
+const CATS=['메인','채소','소스·양념','기타','선택'];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+const won=n=>Number(n||0).toLocaleString('ko-KR')+'원';
+const $=id=>document.getElementById(id);
+
+function seed(){
+  const it=(n,q,cat,price,who,done,memo,opt)=>({id:uid(),n,q,cat,price,who,done:!!done,memo:memo||'',opt:!!opt});
+  return {
+    items:[
+      it('참치','300g','메인',13870,'구매',1),
+      it('판체타','1봉 (200g)','메인',8800,'구매',1),
+      it('텐카츠','1봉 (1kg)','메인',13180,'구매',1),
+      it('곱창김','5봉','메인',9900,'구매',0),
+      it('레몬','1개','채소',2900,'구매',0),
+      it('청양고추','많이','채소',1980,'구매',0),
+      it('쪽파','1단','채소',1534,'구매',0),
+      it('파프리카시즈닝','1통','소스·양념',5940,'구매',1),
+      it('사과식초 2배','1통','소스·양념',2280,'구매',1),
+      it('페퍼론치노','1통','소스·양념',4990,'주원집',1),
+      it('가스오 맛내기 장','1통 (1.8L)','소스·양념',18000,'주원집',1),
+      it('진간장','1통','소스·양념',2660,'건하·주원집',1),
+      it('설탕','1봉','소스·양념',3840,'건하·주원집',1),
+      it('월계수잎','4장','소스·양념',2500,'건하·주원집',1),
+      it('참기름','1통','소스·양념',5710,'건하·주원집',1),
+      it('깨','1통','소스·양념',3240,'건하·주원집',1),
+      it('굵은 소금','조금','선택',0,'',0,'참치 해동용. 참치 상태 보고 결정',1)
+    ],
+    recipes:[
+      {id:uid(),name:'스파이시소스',lines:[{n:'청양고추',q:'많이'},{n:'파프리카시즈닝',q:'1통'},{n:'페퍼론치노',q:'1통'},{n:'레몬',q:'1/2개'}]},
+      {id:uid(),name:'달임간장',lines:[{n:'진간장',q:'1통'},{n:'가스오 맛내기 장',q:'1통'},{n:'사과식초 2배',q:'1통'},{n:'설탕',q:'1봉'}]},
+      {id:uid(),name:'초',lines:[{n:'사과식초 2배',q:'1통'},{n:'레몬',q:'1/2개'},{n:'설탕',q:'1봉'},{n:'월계수잎',q:'4장'}]}
+    ],
+    ui:{tab:'shop',detail:false,left:false}
+  };
+}
+function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return null}}
+let S=load()||seed();
+S.ui=S.ui||{tab:'shop',detail:false,left:false};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const usesOf=n=>S.recipes.filter(r=>r.lines.some(l=>norm(l.n)===norm(n))).map(r=>r.name);
+const findItem=n=>S.items.find(i=>norm(i.n)===norm(n));
+
+const checkSvg='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function render(){
+  const req=S.items.filter(i=>!i.opt);
+  const done=req.filter(i=>i.done).length;
+  $('cnt').innerHTML=done+'<small> / '+req.length+' 준비</small>';
+  const left=req.filter(i=>!i.done).map(i=>i.n);
+  $('left').textContent=left.length?('남은 것: '+left.join(', ')):'다 준비됐어!';
+  $('barf').style.width=(req.length?done/req.length*100:0)+'%';
+
+  $('t-shop').setAttribute('aria-selected',S.ui.tab==='shop');
+  $('t-rec').setAttribute('aria-selected',S.ui.tab==='rec');
+  $('v-shop').hidden=S.ui.tab!=='shop';
+  $('v-rec').hidden=S.ui.tab!=='rec';
+  $('f-detail').setAttribute('aria-pressed',S.ui.detail);
+  $('f-left').setAttribute('aria-pressed',S.ui.left);
+
+  const cats=[...CATS,...new Set(S.items.map(i=>i.cat).filter(c=>!CATS.includes(c)))];
+  let html='';
+  for(const c of cats){
+    let arr=S.items.filter(i=>(i.cat||'기타')===c);
+    if(!arr.length)continue;
+    const total=arr.length,dn=arr.filter(i=>i.done).length;
+    if(S.ui.left)arr=arr.filter(i=>!i.done);
+    if(!arr.length)continue;
+    html+='<h2>'+esc(c)+'<span>'+dn+'/'+total+'</span></h2><ul>'+arr.map(i=>{
+      const uses=usesOf(i.n);
+      const det=S.ui.detail?'<div class="det">'+(i.price?'<b>'+won(i.price)+'</b>':'')+(i.who?'<span>'+esc(i.who)+'</span>':'')+'</div>':'';
+      return '<li class="row'+(i.done?' done':'')+'" data-id="'+esc(i.id)+'">'
+        +'<button class="ck" data-act="tog" aria-label="'+esc(i.n)+' 체크" aria-pressed="'+i.done+'">'+checkSvg+'</button>'
+        +'<div class="main" data-act="tog"><span class="nm">'+esc(i.n)+'</span><span class="qt">'+esc(i.q)+'</span>'
+        +(uses.length?'<div class="tags">'+uses.map(u=>'<span class="tag">'+esc(u)+'</span>').join('')+'</div>':'')
+        +(i.memo?'<div class="memo">'+esc(i.memo)+'</div>':'')+det+'</div>'
+        +'<button class="ed" data-act="edit" aria-label="'+esc(i.n)+' 수정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button></li>';
+    }).join('')+'</ul>';
+  }
+  $('list').innerHTML=html||'<p class="empty">'+(S.ui.left?'남은 재료 없음. 다 챙겼어!':'재료가 없어. + 재료로 추가해줘.')+'</p>';
+
+  if(S.ui.detail){
+    const all=S.items.reduce((a,i)=>a+Number(i.price||0),0);
+    const buy=S.items.filter(i=>i.who==='구매').reduce((a,i)=>a+Number(i.price||0),0);
+    const home=all-buy;
+    $('sum').innerHTML='<div class="sum"><div><span>전체 합계</span><b>'+won(all)+'</b></div><div><span>사야 하는 것</span><b>'+won(buy)+'</b></div><div><span>집에 있는 것</span><b>'+won(home)+'</b></div></div>';
+  }else $('sum').innerHTML='';
+
+  $('recs').innerHTML=S.recipes.length?S.recipes.map(r=>'<div class="rc" data-id="'+esc(r.id)+'"><h3>'+esc(r.name)+'</h3><ul>'
+    +r.lines.map(l=>{const it=findItem(l.n);return '<li class="'+(it&&it.done?'ok':'')+'"><span>'+esc(l.n)+'</span><span class="qt">'+esc(l.q)+'</span></li>'}).join('')
+    +'</ul><div class="acts"><button class="chip" data-act="redit">수정</button><button class="chip" data-act="rdel">삭제</button></div></div>').join('')
+    :'<p class="empty">레시피가 없어. + 레시피로 추가해줘.</p>';
+
+  try{$('bk').value=JSON.stringify({items:S.items,recipes:S.recipes})}catch(e){}
+  save();
+}
+
+let undoSnap=null,tTimer=null;
+function toast(msg,undo){
+  $('tmsg').textContent=msg;$('tundo').style.display=undo?'':'none';
+  $('toast').classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>$('toast').classList.remove('on'),4500);
+}
+function snap(){undoSnap=JSON.stringify({items:S.items,recipes:S.recipes})}
+$('tundo').onclick=()=>{if(!undoSnap)return;const d=JSON.parse(undoSnap);S.items=d.items;S.recipes=d.recipes;undoSnap=null;$('toast').classList.remove('on');render()};
+
+function openSheet(html){$('sh').innerHTML=html;$('ov').classList.add('on');const f=$('sh').querySelector('input,textarea');if(f)f.focus()}
+function closeSheet(){$('ov').classList.remove('on')}
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+function itemSheet(i){
+  const isNew=!i;i=i||{id:uid(),n:'',q:'',cat:'메인',price:'',who:'구매',done:false,memo:'',opt:false};
+  openSheet('<h3>'+(isNew?'재료 추가':'재료 수정')+'</h3>'
+    +'<label for="e-n">재료 이름</label><input id="e-n" value="'+esc(i.n)+'">'
+    +'<div class="two"><div><label for="e-q">양</label><input id="e-q" value="'+esc(i.q)+'" placeholder="예: 1통, 300g"></div>'
+    +'<div><label for="e-c">분류</label><select id="e-c">'+CATS.map(c=>'<option'+(c===i.cat?' selected':'')+'>'+c+'</option>').join('')+'</select></div></div>'
+    +'<div class="two"><div><label for="e-p">가격(원)</label><input id="e-p" inputmode="numeric" value="'+esc(i.price||'')+'"></div>'
+    +'<div><label for="e-w">구매처</label><input id="e-w" list="whos" value="'+esc(i.who)+'"><datalist id="whos"><option>구매</option><option>건하집</option><option>주원집</option><option>건하·주원집</option></datalist></div></div>'
+    +'<label for="e-m">메모</label><input id="e-m" value="'+esc(i.memo)+'">'
+    +'<div class="acts">'+(isNew?'':'<button class="chip" id="e-del">삭제</button>')+'<span class="sp"></span><button class="chip" id="e-x">취소</button><button class="btn pri" id="e-ok">저장</button></div>');
+  $('e-x').onclick=closeSheet;
+  if(!isNew)$('e-del').onclick=()=>{snap();S.items=S.items.filter(x=>x.id!==i.id);closeSheet();render();toast(i.n+' 삭제함',true)};
+  $('e-ok').onclick=()=>{
+    const n=$('e-n').value.trim();if(!n){$('e-n').focus();return}
+    Object.assign(i,{n,q:$('e-q').value.trim(),cat:$('e-c').value,price:Number(String($('e-p').value).replace(/[^\d]/g,''))||0,who:$('e-w').value.trim(),memo:$('e-m').value.trim()});
+    i.opt=i.cat==='선택';
+    if(isNew)S.items.push(i);
+    closeSheet();render();
+  };
+}
+
+function parseLines(t){
+  return t.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{
+    if(s.includes(',')){const k=s.indexOf(',');return{n:s.slice(0,k).trim(),q:s.slice(k+1).trim()}}
+    const p=s.split(/\s+/);return p.length>1?{n:p.slice(0,-1).join(' '),q:p[p.length-1]}:{n:s,q:''};
+  }).filter(l=>l.n);
+}
+function recSheet(r){
+  const isNew=!r;r=r||{id:uid(),name:'',lines:[]};
+  openSheet('<h3>'+(isNew?'레시피 추가':'레시피 수정')+'</h3>'
+    +'<label for="r-n">레시피 이름</label><input id="r-n" value="'+esc(r.name)+'" placeholder="예: 스파이시소스">'
+    +'<label for="r-l">재료 (한 줄에 하나)</label><textarea id="r-l" placeholder="청양고추, 많이&#10;레몬, 1/2개">'+esc(r.lines.map(l=>l.n+', '+l.q).join('\n'))+'</textarea>'
+    +'<p class="hint">"재료, 양" 형식. 장보기 목록에 없는 재료는 소스·양념으로 자동 추가돼.</p>'
+    +'<div class="acts"><span class="sp"></span><button class="chip" id="r-x">취소</button><button class="btn pri" id="r-ok">저장</button></div>');
+  $('r-x').onclick=closeSheet;
+  $('r-ok').onclick=()=>{
+    const name=$('r-n').value.trim();if(!name){$('r-n').focus();return}
+    r.name=name;r.lines=parseLines($('r-l').value);
+    for(const l of r.lines)if(!findItem(l.n))S.items.push({id:uid(),n:l.n,q:l.q,cat:'소스·양념',price:0,who:'구매',done:false,memo:'',opt:false});
+    if(isNew)S.recipes.push(r);
+    closeSheet();render();
+  };
+}
+
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const it=S.items.find(x=>x.id===b.closest('.row').dataset.id);if(!it)return;
+  if(b.dataset.act==='tog'){it.done=!it.done;render()}
+  else itemSheet(it);
+});
+$('recs').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const r=S.recipes.find(x=>x.id===b.closest('.rc').dataset.id);if(!r)return;
+  if(b.dataset.act==='redit')recSheet(r);
+  else{snap();S.recipes=S.recipes.filter(x=>x.id!==r.id);render();toast(r.name+' 삭제함',true)}
+});
+$('t-shop').onclick=()=>{S.ui.tab='shop';render()};
+$('t-rec').onclick=()=>{S.ui.tab='rec';render()};
+$('f-detail').onclick=()=>{S.ui.detail=!S.ui.detail;render()};
+$('f-left').onclick=()=>{S.ui.left=!S.ui.left;render()};
+$('add-item').onclick=()=>itemSheet(null);
+$('add-rec').onclick=()=>recSheet(null);
+
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast('복사가 안 돼서 백업 칸에서 직접 복사해줘')}}
+$('copy').onclick=()=>{
+  let t='[장보기 재료]\n';
+  for(const c of CATS){const arr=S.items.filter(i=>i.cat===c);if(!arr.length)continue;
+    t+='\n'+c+'\n'+arr.map(i=>(i.done?'✓ ':'- ')+i.n+' '+i.q+(i.memo?' ('+i.memo+')':'')).join('\n')+'\n'}
+  copyText(t.trim(),'목록 복사함. 카톡에 붙여넣으면 돼');
+};
+$('bk-copy').onclick=()=>copyText($('bk').value,'백업 복사함');
+$('bk-load').onclick=()=>{try{const d=JSON.parse($('bk').value);if(!Array.isArray(d.items)||!Array.isArray(d.recipes))throw 0;snap();S.items=d.items;S.recipes=d.recipes;render();toast('불러왔어',true)}catch(e){toast('백업 형식이 맞지 않아')}};
+$('bk-reset').onclick=()=>{snap();const s=seed();S.items=s.items;S.recipes=s.recipes;render();toast('처음 데이터로 돌림',true)};
+
+render();
+}
+</script>
+</body>
+</html>
